@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكي طبولوجيا الشبكات ونقل البيانات | Network Topology & Data Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Header & Topology Switcher -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="16" cy="6" r="3" />
+          <circle cx="6" cy="24" r="3" />
+          <circle cx="26" cy="24" r="3" />
+          <circle cx="16" cy="17" r="3.5" fill="currentColor" fill-opacity="0.25" />
+          <line x1="16" y1="9" x2="16" y2="13.5" />
+          <line x1="8.5" y1="22" x2="13.2" y2="19" />
+          <line x1="23.5" y1="22" x2="18.8" y2="19" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title" data-i18n="appTitle">محاكي طبولوجيا الشبكات ونقل البيانات</h1>
+        <p class="brand-sub" data-i18n="appSub">مبني على منهج المحاضرات د. احمد رعد : أنواع الشبكات، تدفق البيانات، والطبقات</p>
+      </div>
+    </div>
+
+    <!-- 6 Topologies from Lecture 3 -->
+    <nav class="topo-tabs" id="topoTabs" aria-label="Network Topologies">
+      <button class="topo-tab active" data-topo="mesh">
+        <span class="tab-ar">الشبكية</span>
+        <span class="tab-en">Mesh</span>
+      </button>
+      <button class="topo-tab" data-topo="star">
+        <span class="tab-ar">النجمية</span>
+        <span class="tab-en">Star</span>
+      </button>
+      <button class="topo-tab" data-topo="tree">
+        <span class="tab-ar">الشجرية</span>
+        <span class="tab-en">Tree</span>
+      </button>
+      <button class="topo-tab" data-topo="bus">
+        <span class="tab-ar">الخطية</span>
+        <span class="tab-en">Bus</span>
+      </button>
+      <button class="topo-tab" data-topo="ring">
+        <span class="tab-ar">الحلقية</span>
+        <span class="tab-en">Ring</span>
+      </button>
+      <button class="topo-tab" data-topo="hybrid">
+        <span class="tab-ar">الهجينة</span>
+        <span class="tab-en">Hybrid</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <a href="index.html" class="btn btn-ghost btn-sm" title="العودة للواجهة الرئيسية">🏠 الرئيسية</a>
+      <button id="btnTheme" class="btn btn-ghost btn-sm" title="تبديل الثيم">☀️ نهاري</button>
+      <button id="btnCompare" class="btn btn-ghost btn-sm" title="مقارنة جميع الأنواع">
+       
+        <span data-i18n="compareBtn">مقارنة الطبولوجيا</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Simulator Workspace -->
+  <main class="workspace">
+    <!-- LEFT PANEL: Transmission & Data Configurator (Lectures 1, 2, 4, 5, 6) -->
+    <aside class="panel panel-left">
+      <div class="panel-scroll">
+        <!-- 1. Sender & Receiver (Lecture 1: Components 2 & 3) -->
+        <section class="card">
+          <div class="card-title">
+            <span data-i18n="endpointsTitle">المرسل والمستقبل (Sender & Receiver)</span>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span data-i18n="senderLabel">المرسل (Sender)</span>
+              <select id="selectSender"></select>
+            </label>
+            <label class="field">
+              <span data-i18n="receiverLabel">المستقبل (Receiver)</span>
+              <select id="selectReceiver"></select>
+            </label>
+          </div>
+        </section>
+
+        <!-- 2. Message & Data Representation (Lecture 1: 1.1.3) -->
+        <section class="card">
+          <div class="card-title">
+            <span data-i18n="dataRepTitle">الرسالة وتمثيل البيانات (Data Representation)</span>
+          </div>
+          <div class="pill-group" id="dataTypeGroup">
+            <button class="pill active" data-datatype="text">Text</button>
+            <button class="pill" data-datatype="numbers">Numbers</button>
+            <button class="pill" data-datatype="image">Image</button>
+            <button class="pill" data-datatype="audio">Audio</button>
+            <button class="pill" data-datatype="video">Video</button>
+          </div>
+
+          <div id="textInputWrap" class="field mt-8">
+            <span data-i18n="messageLabel">محتوى الرسالة </span>
+            <input type="text" id="inputMessage" dir="auto" value="Hello Net!" maxlength="36" />
+          </div>
+
+          <!-- Interactive Pixel Grid for Image Data Representation (Lecture 1: 1-bit B&W vs 2-bit Grayscale) -->
+          <div id="imageEditorWrap" class="hidden mt-8">
+            <div class="flex-between mb-6">
+              <span class="mini-label" data-i18n="pixelMatrixLabel">مصفوفة البكسل 4×4 (Pixels → Bits)</span>
+              <select id="selectImageDepth" class="mini-select">
+                <option value="1">1-bit B&W (0, 1)</option>
+                <option value="2">2-bit Gray (00..11)</option>
+              </select>
+            </div>
+            <div id="pixelGrid" class="pixel-grid" aria-label="Pixel Matrix"></div>
+            <p class="hint-text" id="pixelBitsSummary">16 pixels × 1 bit = 16 bits</p>
+          </div>
+
+          <div class="bits-preview mt-8" dir="ltr">
+            <span class="bits-tag">Bits:</span>
+            <code id="liveBitsPreview">01001000 01100101 ...</code>
+          </div>
+        </section>
+
+        <!-- 3. Data Flow & Line Config & Medium (Lectures 1 & 2) -->
+        <section class="card">
+          <div class="card-title">
+            
+            <span data-i18n="flowMediumTitle">اتجاه التدفق والوسط الناقل (Flow & Medium)</span>
+          </div>
+          <label class="field">
+            <span data-i18n="dataFlowLabel">وضع تدفق البيانات (Data Flow)</span>
+            <select id="selectDataFlow">
+              <option value="full">Full-Duplex (إرسال واستقبال معاً)</option>
+              <option value="half">Half-Duplex (تناوب - لا يمكن معاً)</option>
+              <option value="simplex">Simplex (اتجاه واحد فقط)</option>
+            </select>
+          </label>
+          <div class="grid-2 mt-6">
+            <label class="field">
+              <span data-i18n="mediumLabel">الوسط الناقل (Medium)</span>
+              <select id="selectMedium">
+                <option value="fiber">Fiber Optic (10 Gbps)</option>
+                <option value="coax">Coaxial Cable (100 Mbps)</option>
+                <option value="twisted">Twisted Pair (10 Mbps)</option>
+                <option value="wireless">Radio / Laser (54 Mbps)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="appProtoLabel">بروتوكول التطبيق (App)</span>
+              <select id="selectAppProto">
+                <option value="HTTP">HTTP (Port 80)</option>
+                <option value="SMTP">SMTP (Port 25)</option>
+                <option value="FTP">FTP (Port 21)</option>
+                <option value="DNS">DNS (Port 53)</option>
+                <option value="SSH">SSH (Port 22)</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <!-- 4. Protocol Model, Transport & Security (Lectures 2, 4, 5, 6) -->
+        <section class="card">
+          <div class="card-title">
+            
+            <span data-i18n="protocolStackTitle">النموذج والبروتوكولات (Model & Reliability)</span>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span data-i18n="modelLabel">نموذج الطبقات</span>
+              <select id="selectModel">
+                <option value="tcpip">TCP/IP (5 Layers)</option>
+                <option value="osi">OSI Model (7 Layers)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="transportLabel">بروتوكول النقل (L4)</span>
+              <select id="selectTransport">
+                <option value="TCP">TCP (موثوق + تقطيع)</option>
+                <option value="UDP">UDP (سريع بلا تأكيد)</option>
+              </select>
+            </label>
+          </div>
+          <div class="toggles-row mt-8">
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkInjectError" />
+              <span data-i18n="injectErrorLabel">خطأ بتات (Bit Error)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkEncrypt" checked />
+              <span data-i18n="encryptLabel">تشفير (Security)</span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <!-- Action Footer -->
+      <div class="panel-footer">
+        <div class="send-buttons">
+          <button id="btnSend" class="btn btn-primary">
+            
+            <span data-i18n="sendBtn">إرسال البيانات</span>
+          </button>
+          <button id="btnSendDuplex" class="btn btn-accent" title="اختبار الإرسال المزدوج من الطرفين في نفس الوقت">
+           
+            <span data-i18n="duplexTestBtn">إرسال متزامن  A ⇄ B</span>
+          </button>
+        </div>
+        <div class="step-controls mt-6">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chkStepMode" />
+            <span data-i18n="stepModeLabel">وضع الخطوة بخطوة</span>
+          </label>
+          <button id="btnNextStep" class="btn btn-ghost btn-xs hidden" data-i18n="nextStepBtn">الخطوة التالية </button>
+          <div class="speed-wrap">
+            <span>⚡</span>
+            <input type="range" id="rangeSpeed" min="0.5" max="2.5" step="0.25" value="1" title="سرعة المحاكاة" />
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: Interactive Topology Canvas & Physical Signal -->
+    <section class="stage-area">
+      <!-- Stage Toolbar -->
+      <div class="stage-toolbar">
+        <div class="toolbar-group">
+          <span class="topo-badge" id="topoBadge">Mesh Topology • Point-to-Point • P2P</span>
+          <span class="formula-badge" id="formulaBadge">Links = n(n-1)/2 = 10</span>
+        </div>
+
+        <div class="toolbar-group">
+          <div class="node-stepper" id="nodeStepper">
+            <button id="btnNodeMinus" class="btn btn-ghost btn-xs" title="تقليل الأجهزة">−</button>
+            <span id="nodeCountLabel">5 أجهزة</span>
+            <button id="btnNodePlus" class="btn btn-ghost btn-xs" title="زيادة الأجهزة">+</button>
+          </div>
+
+          <!-- Tree Secondary Hub Mode (Lecture 3: Active vs Passive Hub) -->
+          <button id="btnTreeHubType" class="btn btn-ghost btn-xs hidden" title="تبديل الموزع الثانوي بين Active و Passive">
+           <span id="treeHubTypeLabel">Secondary: Active Hub</span>
+          </button>
+
+          <button id="btnFaultMode" class="btn btn-warning-ghost btn-xs">
+          
+            <span data-i18n="faultModeBtn">وضع قطع الكابلات/الأعطال</span>
+          </button>
+          <button id="btnRestoreAll" class="btn btn-ghost btn-xs">
+           
+            <span data-i18n="restoreBtn">إصلاح الكل</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Alert Banner (e.g., Network Down, Reflection Noise, Simplex Block) -->
+      <div id="stageAlert" class="stage-alert hidden"></div>
+
+      <!-- SVG Network Canvas -->
+      <div class="canvas-wrap" id="canvasWrap">
+        <svg id="networkSvg" viewBox="0 0 820 500" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="glowRed" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <linearGradient id="busGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="50%" stop-color="#818cf8" />
+              <stop offset="100%" stop-color="#38bdf8" />
+            </linearGradient>
+          </defs>
+          <!-- Subtle Grid -->
+          <g id="gridLayer" opacity="0.14"></g>
+          <!-- Sub-network Zones (used in Hybrid) -->
+          <g id="zonesLayer"></g>
+          <!-- Links / Backbone -->
+          <g id="linksLayer"></g>
+          <!-- Signal Reflections / Pulse Effects -->
+          <g id="effectsLayer"></g>
+          <!-- Devices (PCs, Hubs, Switches, Routers) -->
+          <g id="nodesLayer"></g>
+          <!-- Moving Data Packets -->
+          <g id="packetsLayer"></g>
+        </svg>
+
+        <!-- Canvas Legend -->
+        <div class="canvas-legend">
+          <span><i class="dot dot-sender"></i> <span data-i18n="legendSender">المرسل</span></span>
+          <span><i class="dot dot-receiver"></i> <span data-i18n="legendReceiver">المستقبل</span></span>
+          <span><i class="dot dot-hub"></i> <span data-i18n="legendHub">موزع/موجه (Hub/Router)</span></span>
+          <span><i class="dot dot-fault"></i> <span data-i18n="legendFault">عطل/قطع</span></span>
+          <span class="legend-tip" data-i18n="legendTip">اسحب الأجهزة لتحريكها • انقر لتحديد المرسل/المستقبل</span>
+        </div>
+      </div>
+
+      <!-- Bottom Physical Layer Signal Oscilloscope (Lecture 4 & 5) -->
+      <div class="signal-bar">
+        <div class="signal-meta">
+          <span class="signal-title"> <span data-i18n="physSignalTitle">الطبقة الفيزيائية (Physical Layer Signal)</span></span>
+          <span id="signalStatusText" class="signal-status" data-i18n="idleStatus">جاهز للإرسال (Idle)</span>
+          <span id="signalStrengthBadge" class="strength-pill">Signal: 100%</span>
+        </div>
+        <canvas id="signalCanvas" width="780" height="52"></canvas>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Live Encapsulation, Metrics & Lecture 3 Guide -->
+    <aside class="panel panel-right">
+      <div class="right-tabs">
+        <button class="rtab active" data-rtab="layers" data-i18n="tabLayers">التغليف والطبقات</button>
+        <button class="rtab" data-rtab="metrics" data-i18n="tabMetrics">الأداء والسجل</button>
+        <button class="rtab" data-rtab="guide" data-i18n="tabGuide">ملخص</button>
+      </div>
+
+      <!-- TAB 1: Encapsulation & Decapsulation (Lectures 4, 5, 6) -->
+      <div class="rtab-content active" id="rtab-layers">
+        <div class="phase-banner" id="phaseBanner">
+          <span class="phase-dot"></span>
+          <span id="phaseText" data-i18n="phaseIdle">اختر المرسل والمستقبل</span>
+        </div>
+
+        <!-- 5 Components of Data Communication (Lecture 1) -->
+        <div class="components-strip" id="componentsStrip">
+          <span class="comp-chip" data-comp="message">1. Message</span>
+          <span class="comp-chip" data-comp="sender">2. Sender</span>
+          <span class="comp-chip" data-comp="receiver">3. Receiver</span>
+          <span class="comp-chip" data-comp="medium">4. Medium</span>
+          <span class="comp-chip" data-comp="protocol">5. Protocol</span>
+        </div>
+
+        <!-- Protocol Stack Visualizer -->
+        <div id="stackContainer" class="stack-container"></div>
+
+        <!-- Intermediate Devices Layer Involvement (Lecture 4 & 5) -->
+        <div class="device-layers-card">
+          <div class="mini-title" data-i18n="interDevicesTitle">طبقات الأجهزة الوسطية </div>
+          <div class="device-layer-grid">
+            <div class="dev-pill" id="devHostPill">
+              <strong>Host (PC)</strong>
+              <small id="hostLayersCount">5 Layers</small>
+            </div>
+            <div class="dev-pill" id="devRouterPill">
+              <strong>Router</strong>
+              <small>3 Layers (L1–L3)</small>
+            </div>
+            <div class="dev-pill" id="devSwitchPill">
+              <strong>Switch</strong>
+              <small>2 Layers (L1–L2)</small>
+            </div>
+            <div class="dev-pill" id="devHubPill">
+              <strong>Hub/Repeater</strong>
+              <small>1 Layer (L1)</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Network Criteria (Lec 2) & Event Log -->
+      <div class="rtab-content" id="rtab-metrics">
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="metric-label" data-i18n="metricTransit">زمن العبور (Transit Time)</span>
+            <strong class="metric-val" id="metricTransit">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label" data-i18n="metricResponse">زمن الاستجابة (Response)</span>
+            <strong class="metric-val" id="metricResponse">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label" data-i18n="metricReliability">الموثوقية (Reliability)</span>
+            <strong class="metric-val" id="metricReliability">100%</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label" data-i18n="metricSecurity">الأمان (Security)</span>
+            <strong class="metric-val" id="metricSecurity">High</strong>
+          </div>
+        </div>
+
+        <!-- 3 Fundamental Characteristics (Lecture 1: 1.1.1) -->
+        <div class="criteria-checks">
+          <div class="crit-item" id="critDelivery"><span>✓</span> Delivery (التوصيل الصحيح)</div>
+          <div class="crit-item" id="critAccuracy"><span>✓</span> Accuracy (دقة البيانات)</div>
+          <div class="crit-item" id="critTimeliness"><span>✓</span> Timeliness (الوقت المناسب)</div>
+        </div>
+
+        <div class="log-header">
+          <span data-i18n="eventLogTitle">سجل المحاكاة المباشر</span>
+          <button id="btnClearLog" class="btn btn-ghost btn-xs">مسح</button>
+        </div>
+        <div id="eventLog" class="event-log"></div>
+      </div>
+
+      <!-- TAB 3: Lecture 3 Topology Theory & Details -->
+      <div class="rtab-content" id="rtab-guide">
+        <div id="topoGuideContent" class="guide-content"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Comparison Modal (All 6 Topologies from Lecture 3) -->
+  <div id="compareModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 data-i18n="compareTitle">مقارنة شاملة لأنواع Topology</h2>
+        <button id="btnCloseModal" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div class="modal-body" id="compareTableWrap"></div>
+    </div>
+  </div>
+
+  <script defer src="js/curriculum.js"></script>
+  <script defer src="js/topologies.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Network Topology Simulator</title>
+  <style>
+    @font-face {
+      font-family: "ThmanyahSerifDisplay";
+      src: url("fonts/thmanyah_serif_display_Regular.otf") format("opentype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "ThmanyahSerifDisplay";
+      src: url("fonts/thmanyah_serif_display_Bold.otf") format("opentype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: #041317;
+      color: #f8fafc;
+      font-family: "ThmanyahSerifDisplay", Georgia, serif;
+      user-select: none;
+    }
+
+    /* Subtle static fiber base blended into dark teal */
+    .fiber-backdrop {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(14, 116, 144, 0.18), transparent 60%),
+        linear-gradient(to bottom, #041317 0%, #041418 55%, #020c0f 100%);
+      z-index: 0;
+    }
+
+    .fiber-img-layer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 76%;
+      background: url("assets/fibers.jpg") center bottom / cover no-repeat;
+      opacity: 0.24;
+      mix-blend-mode: screen;
+      mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95) 25%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95) 25%, transparent 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #fiberCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Main Content */
+    .hero {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 20px 30px;
+      text-align: center;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease, filter 0.4s ease;
+    }
+
+    body {
+      animation: pageFadeIn 0.45s ease-out both;
+    }
+
+    body.launching .hero {
+      transform: scale(1.04);
+      opacity: 0;
+      filter: blur(4px);
+    }
+
+    @keyframes pageFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* University Logo */
+    .logo-wrap {
+      animation: fadeDown 0.9s ease-out both;
+    }
+
+    .logo-img {
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+      border-radius: 50%;
+      filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.35));
+      animation: floatGentle 5s ease-in-out infinite;
+    }
+
+    /* Hero Title */
+    .title-wrap {
+      margin-top: 4px;
+      animation: fadeUp 1s ease-out 0.15s both;
+    }
+
+    .hero-title {
+      font-size: clamp(2.6rem, 6.4vw, 5.2rem);
+      font-weight: 700;
+      line-height: 1.02;
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #ffffff 15%, #cffafe 65%, #67e8f9 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 10px 35px rgba(6, 182, 212, 0.25);
+    }
+
+    /* Interactive Laptop Button */
+    .laptop-cta {
+      position: relative;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      outline: none;
+      animation: fadeUp 1s ease-out 0.3s both;
+    }
+
+    .laptop-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 138px;
+      height: 138px;
+      transform: translate(-50%, -56%);
+      border-radius: 50%;
+      border: 1.5px solid rgba(34, 211, 238, 0.4);
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.25);
+      animation: pulseRing 2.6s ease-out infinite;
+      pointer-events: none;
+    }
+
+    .laptop-img {
+      width: 122px;
+      height: auto;
+      position: relative;
+      z-index: 1;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 16px rgba(56, 189, 248, 0.35));
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+      animation: floatLaptop 3.8s ease-in-out infinite;
+    }
+
+    .laptop-cta:hover .laptop-img,
+    .laptop-cta:focus-visible .laptop-img {
+      transform: scale(1.12) translateY(-6px);
+      filter: drop-shadow(0 18px 32px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 28px rgba(34, 211, 238, 0.75));
+    }
+
+    .laptop-hint {
+      font-size: 0.88rem;
+      letter-spacing: 0.06em;
+      color: #67e8f9;
+      opacity: 0.85;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .laptop-cta:hover .laptop-hint {
+      opacity: 1;
+      transform: translateY(2px);
+    }
+
+    /* Credits */
+    .credits {
+      font-size: clamp(0.95rem, 1.5vw, 1.15rem);
+      line-height: 1.6;
+      color: #e2e8f0;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+      animation: fadeUp 1s ease-out 0.45s both;
+    }
+
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes floatLaptop {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes pulseRing {
+      0% { transform: translate(-50%, -56%) scale(0.88); opacity: 0.8; }
+      70% { transform: translate(-50%, -56%) scale(1.32); opacity: 0; }
+      100% { transform: translate(-50%, -56%) scale(1.32); opacity: 0; }
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="fiber-backdrop"></div>
+  <div class="fiber-img-layer"></div>
+  <canvas id="fiberCanvas"></canvas>
+
+  <main class="hero">
+    <div class="logo-wrap">
+      <img src="assets/logo.png" alt="College of Computer Science & Information Technology" class="logo-img" />
+    </div>
+
+    <div class="title-wrap">
+      <h1 class="hero-title">Network Topology<br />Simulator</h1>
+    </div>
+
+    <button id="btnEnterSim" class="laptop-cta" aria-label="Enter Network Topology Simulator">
+      <span class="laptop-ring" aria-hidden="true"></span>
+      <img src="assets/laptop.png" alt="Enter Simulator" class="laptop-img" />
+    </button>
+
+    <footer class="credits">
+      <div>Prepared by : Haider Fouad Saeed</div>
+      <div>supervision by : Dr. Ahmed raad</div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("fiberCanvas");
+      const ctx = canvas.getContext("2d");
+      const btnEnter = document.getElementById("btnEnterSim");
+
+      let w = 0;
+      let h = 0;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const mouse = { x: -9999, y: -9999, active: false };
+      const strands = [];
+      const STRAND_COUNT = 135;
+
+      function resize() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        initStrands();
+      }
+
+      function initStrands() {
+        strands.length = 0;
+        for (let i = 0; i < STRAND_COUNT; i++) {
+          const baseX = (w / STRAND_COUNT) * i + (Math.random() - 0.5) * 18;
+          const heightRatio = 0.28 + Math.random() * 0.54;
+          strands.push({
+            baseX,
+            tipX: baseX + (Math.random() - 0.5) * 70,
+            tipY: h * (1 - heightRatio),
+            vx: 0,
+            vy: 0,
+            restOffsetX: (Math.random() - 0.5) * 70,
+            restY: h * (1 - heightRatio),
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.012 + Math.random() * 0.018,
+            radius: 2 + Math.random() * 3.8,
+            pulsePos: Math.random(),
+            pulseSpeed: 0.004 + Math.random() * 0.008,
+            hue: 178 + Math.random() * 22
+          });
+        }
+      }
+
+      window.addEventListener("mousemove", (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+      });
+
+      window.addEventListener("mouseleave", () => {
+        mouse.active = false;
+      });
+
+      window.addEventListener("touchmove", (e) => {
+        if (e.touches[0]) {
+          mouse.x = e.touches[0].clientX;
+          mouse.y = e.touches[0].clientY;
+          mouse.active = true;
+        }
+      }, { passive: true });
+
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+
+        for (let i = 0; i < strands.length; i++) {
+          const s = strands[i];
+          s.phase += s.speed;
+          s.pulsePos = (s.pulsePos + s.pulseSpeed) % 1;
+
+          const swayX = Math.sin(s.phase) * 14;
+          const targetX = s.baseX + s.restOffsetX + swayX;
+          const targetY = s.restY + Math.cos(s.phase * 0.8) * 6;
+
+          // Mouse repulsion / bending physics
+          let boostGlow = 0;
+          if (mouse.active) {
+            const dx = s.tipX - mouse.x;
+            const dy = s.tipY - mouse.y;
+            const dist = Math.hypot(dx, dy);
+            const influenceRadius = 170;
+            if (dist < influenceRadius && dist > 0.1) {
+              const force = (1 - dist / influenceRadius) * 11;
+              s.vx += (dx / dist) * force;
+              s.vy += (dy / dist) * force * 0.55;
+              boostGlow = 1 - dist / influenceRadius;
+            }
+          }
+
+          // Spring back to rest
+          s.vx += (targetX - s.tipX) * 0.055;
+          s.vy += (targetY - s.tipY) * 0.055;
+          s.vx *= 0.84;
+          s.vy *= 0.84;
+          s.tipX += s.vx;
+          s.tipY += s.vy;
+
+          const cpX = s.baseX + (s.tipX - s.baseX) * 0.35;
+          const cpY = h - (h - s.tipY) * 0.55;
+
+          // Draw fiber strand
+          const grad = ctx.createLinearGradient(s.baseX, h, s.tipX, s.tipY);
+          grad.addColorStop(0, "rgba(6, 78, 92, 0.08)");
+          grad.addColorStop(0.65, `hsla(${s.hue}, 85%, 45%, ${0.28 + boostGlow * 0.35})`);
+          grad.addColorStop(1, `hsla(${s.hue}, 95%, 68%, ${0.65 + boostGlow * 0.35})`);
+
+          ctx.beginPath();
+          ctx.moveTo(s.baseX, h + 10);
+          ctx.quadraticCurveTo(cpX, cpY, s.tipX, s.tipY);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.1 + boostGlow * 1.2;
+          ctx.stroke();
+
+          // Traveling light pulse along the strand
+          const t = s.pulsePos;
+          const invT = 1 - t;
+          const px = invT * invT * s.baseX + 2 * invT * t * cpX + t * t * s.tipX;
+          const py = invT * invT * (h + 10) + 2 * invT * t * cpY + t * t * s.tipY;
+          ctx.beginPath();
+          ctx.arc(px, py, 1.4, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(165, 243, 252, 0.7)";
+          ctx.fill();
+
+          // Glowing fiber tip
+          const tipRadius = s.radius + boostGlow * 3.5;
+          ctx.beginPath();
+          ctx.arc(s.tipX, s.tipY, tipRadius * 2.1, 0, Math.PI * 2);
+          ctx.fillStyle = `hsla(${s.hue}, 100%, 65%, ${0.14 + boostGlow * 0.25})`;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(s.tipX, s.tipY, tipRadius * 0.65, 0, Math.PI * 2);
+          ctx.fillStyle = `hsla(${s.hue}, 100%, 78%, ${0.85 + boostGlow * 0.15})`;
+          ctx.fill();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      animate();
+
+      btnEnter.addEventListener("click", () => {
+        document.body.classList.add("launching");
+        setTimeout(() => {
+          window.location.href = "simulator.html";
+        }, 360);
+      });
+    })();
+  </script>
+</body>
+</html>
